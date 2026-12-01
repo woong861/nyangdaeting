@@ -119,11 +119,21 @@ textarea{width:100%;min-height:52px;padding:8px 10px;font-size:12px;border:1px s
         <div class="meta" style="line-height:1.6">
           매칭 안 된 <b>소개팅</b> 신청자끼리 남녀 쌍을 자동으로 추천해요.<br>
           제외: 같은학교만 선택인데 학교 다름 · 피하고 싶은 학과/학년에 걸림 · 같은 과(같은과 X 적은 경우) · 나이 차 5살 초과<br>
-          점수: 나이 차 · MBTI 궁합 · 이상형에 상대 MBTI/학교 언급 · 먼저 신청한 사람 우선
+          점수: 나이 차 · MBTI 궁합 · 이상형에 상대 MBTI/학교 언급 · <b>최근 신청한 사람 우선</b> (오래된 신청자는 이탈이 많아서)
         </div>
         <label style="display:flex;gap:7px;align-items:center;margin-top:10px;font-size:12.5px;font-weight:700;cursor:pointer">
           <input type="checkbox" id="onlyReady" checked onchange="suggest()"> 확인된 사람만 — 남: <span style="color:#1f9d63">입금완료</span> · 여: <span style="color:#d6336c">매칭</span>
           <span class="meta" style="font-weight:500">(냥대팅(응답) 시트 C열 기준)</span>
+        </label>
+        <label style="display:flex;gap:7px;align-items:center;margin-top:6px;font-size:12.5px;font-weight:700">
+          📅 신청 기간
+          <select id="recentDays" onchange="suggest()" style="width:auto;padding:4px 8px;font-size:12.5px">
+            <option value="14">최근 2주 이내</option>
+            <option value="30" selected>최근 1개월 이내</option>
+            <option value="60">최근 2개월 이내</option>
+            <option value="0">전체</option>
+          </select>
+          <span class="meta" style="font-weight:500">(자동 추천·후보 자동 채우기에 적용)</span>
         </label>
         <div class="sugg" id="sugg"></div>
         <div id="bulkBox" style="display:none;margin-top:12px;border-top:1px dashed var(--line);padding-top:12px">
@@ -332,6 +342,18 @@ function pairEval(m, f) {
   return { score: Math.round(score * 10) / 10, why };
 }
 let SUGG = [];
+// 신청 시각(ms). 시트 값은 'Sat Sep 26 2026 04:47:40 GMT+0900 (한국 표준시)' 형태
+const MON = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+function tsMs(a) {
+  const s = String(a.ts || '');
+  const m = s.match(/([A-Z][a-z]{2}) (\d{1,2}) (\d{4}) (\d{2}):(\d{2}):(\d{2})/);
+  if (m && m[1] in MON) return Date.UTC(+m[3], MON[m[1]], +m[2], +m[4], +m[5], +m[6]) - 9 * 3600e3;
+  const t = new Date(s).getTime(); return isNaN(t) ? 0 : t;
+}
+function daysAgo(a) { const t = tsMs(a); return t ? (Date.now() - t) / 864e5 : Infinity; }
+function recentOk(a) { const n = Number(document.getElementById('recentDays').value) || 0; return !n || daysAgo(a) <= n; }
+// 최근 신청일수록 가산점: 오늘 +2 → 30일 지나면 0
+function freshBonus(a) { const d = daysAgo(a); return d === Infinity ? 0 : Math.max(0, 2 * (1 - d / 30)); }
 // ============ 카드 매칭 ============
 function refCode(ig) { ig = String(ig || '').trim().replace(/^@/, '').toLowerCase(); if (!ig) return ''; let h = 0x811c9dc5; for (let i = 0; i < ig.length; i++) { h ^= ig.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36).toUpperCase().padStart(6, '0').slice(-6); }
 // 친구 추천 보너스: 친구 신청서의 [추천인]이 실제 신청자일 때만 → 친구 +1, 추천한 사람은 친구 1명당 +1 (최대 +2)
@@ -385,10 +407,11 @@ function autoFillCands() {
   APPLICANTS.forEach(a => {
     if (a.gender === picker.gender || evKind(a) !== '소개팅' || taken.has(phoneOf(a))) return;
     if (onlyReady && !isReady(a)) return;
+    if (!recentOk(a)) return;
     const k = phoneOf(a); if (!latest[k] || a.row > latest[k].row) latest[k] = a;
   });
   const m = picker.gender === '남자' ? picker : null;
-  const scored = Object.values(latest).map(a => ({ a, e: m ? pairEval(picker, a) : pairEval(a, picker) })).filter(x => x.e).sort((x, y) => y.e.score - x.e.score);
+  const scored = Object.values(latest).map(a => ({ a, e: m ? pairEval(picker, a) : pairEval(a, picker) })).filter(x => x.e).sort((x, y) => (y.e.score + freshBonus(y.a)) - (x.e.score + freshBonus(x.a)) || tsMs(y.a) - tsMs(x.a));
   for (const x of scored) { if (cands.length >= needCount()) break; cands.push(x.a); }
   renderCards();
   if (cands.length < needCount()) alert('조건에 맞는 후보가 ' + cands.length + '명뿐이에요 (필요 ' + needCount() + '명)');
@@ -441,16 +464,20 @@ function suggest() {
     if (evKind(a) !== '소개팅' || matchedPhones.has(phoneOf(a))) return;
     if (cardOf(a) || /^카드발송/.test(a.status || '')) return;   // 카드 옵션 신청자는 카드 매칭으로
     if (onlyReady && !isReady(a)) return;
+    if (!recentOk(a)) return;
     const k = phoneOf(a);
     if (!latest[k] || a.row > latest[k].row) latest[k] = a;
   });
   const pool = Object.values(latest);
   const men = pool.filter(a => a.gender === '남자'), women = pool.filter(a => a.gender === '여자');
-  const order = a => new Date(a.ts).getTime() || a.row;
   const pairs = [];
   men.forEach(m => women.forEach(f => {
     const e = pairEval(m, f);
-    if (e) pairs.push({ m, f, score: e.score + 0.000001 * (1e13 - Math.min(order(m), order(f))) / 1e7, shown: e.score, why: e.why });
+    if (!e) return;
+    const fb = freshBonus(m) + freshBonus(f);
+    const why = e.why.slice(); if (fb >= 1) why.push('최근 신청 +' + Math.round(fb * 10) / 10);
+    // 동점이면 더 최근에 신청한 쌍 먼저
+    pairs.push({ m, f, score: e.score + fb + 1e-15 * Math.min(tsMs(m), tsMs(f)), shown: Math.round((e.score + fb) * 10) / 10, why });
   }));
   pairs.sort((a, b) => b.score - a.score);
   const used = new Set(); SUGG = [];
