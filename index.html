@@ -628,7 +628,7 @@ footer b{color:rgba(255,255,255,.85)}
             </div>
           </div>
 
-          <div class="field" data-f="promo">
+          <div class="field" data-f="promo" id="promoField" hidden>
             <label class="promo-opt"><input type="checkbox" id="promoOpt"><span><b class="t">📣 에타에 홍보글 올리고 카드 1장 무료로 받기</b><small>체크하면 제출 후 <b>제목·본문·사진</b>을 바로 드려요. 복사해서 <b>교내 홍보게시판</b>에 올리고 캡처만 보내주시면 돼요. (선택)</small></span></label>
           </div>
 
@@ -984,6 +984,14 @@ const hasWord = v => /[가-힣A-Za-z]{2,}/.test(v) && !JAMO_ONLY.test(v);
 // ② 애매하게 장난 같은 신청 → 제출은 되지만 계좌 대신 '운영진 확인 후 안내'
 const FAKE_NAMES = ['홍길동', '김철수', '이영희', '아무개', '고길동', '둘리', '테스트', '임꺽정', '김아무개'];
 const MASH = /(asdf|qwer|zxcv|ㅁㄴㅇㄹ|ㅂㅈㄷㄱ|ㅋㅋ|ㅎㅎ|ㅠㅠ|시발|씨발|ㅅㅂ|병신|ㅂㅅ|존나|fuck|shit|test|테스트|장난|아무거나|몰라용|ㅗ)/i;
+// 에타 홍보 옵션 제외 학교 (서연고 성한중경시 건동홍 이대 숙대 성신 동덕) — 이 학교는 홍보 체크·원고가 안 보임
+const PROMO_EXCLUDE = [/^서울대/, /연세|yonsei/i, /고려대|^고대$|korea\s*univ/i, /성균관|^성대$|skku/i, /한양(?!여)|^한대$/, /중앙대|^중대$/, /경희/, /시립/, /건국|^건대$/, /동국/, /홍익|^홍대$/, /이화|^이대$/, /숙명|^숙대$/, /성신/, /동덕/];
+function promoSchoolOk(sc) { sc = String(sc || '').replace(/\s/g, ''); return !!sc && !PROMO_EXCLUDE.some(re => re.test(sc)); }
+function promoEligible() { return promoSchoolOk(val('school')) && !suspicionReasons().length; }
+function syncPromo() { const ok = promoSchoolOk(val('school')); $('#promoField').hidden = !ok; if (!ok) $('#promoOpt').checked = false; }
+document.getElementById('school').addEventListener('input', syncPromo);
+document.getElementById('school').addEventListener('change', syncPromo);
+setTimeout(syncPromo, 0);
 function suspicionReasons() {
   const r = [];
   const texts = ['name', 'school', 'major', 'ideal', 'intro', 'avoid'].map(k => val(k));
@@ -1044,7 +1052,7 @@ form.addEventListener('submit', async e => {
     if (k === 'payment' && sus.length) v = '⚠️검토필요(' + sus.join(',') + ') · ' + v;
     if (k === 'phone') v = v.replace(/[^0-9]/g, '');
     if (k === 'instagram') v = v.replace(/^@/, '');
-    if (k === 'friends') { const so = [...document.querySelectorAll('.solo-ig')].map(i => i.value.trim().replace(/^@/, '')).filter(Boolean).join(', '); if (so) v = (v ? v + ' · ' : '') + '[솔로 추천] 인스타 ' + so; const rf = ($('#ref').value || '').trim().replace(/^[@#]/, ''); if (rf) v = (v ? v + ' · ' : '') + (/^[A-Za-z0-9]{6}$/.test(rf) ? '[추천인] 코드 ' + rf.toUpperCase() : '[추천인] 인스타 ' + rf); if ($('#promoOpt').checked) v = (v ? v + ' · ' : '') + '[홍보 신청]'; }
+    if (k === 'friends') { const so = [...document.querySelectorAll('.solo-ig')].map(i => i.value.trim().replace(/^@/, '')).filter(Boolean).join(', '); if (so) v = (v ? v + ' · ' : '') + '[솔로 추천] 인스타 ' + so; const rf = ($('#ref').value || '').trim().replace(/^[@#]/, ''); if (rf) v = (v ? v + ' · ' : '') + (/^[A-Za-z0-9]{6}$/.test(rf) ? '[추천인] 코드 ' + rf.toUpperCase() : '[추천인] 인스타 ' + rf); if ($('#promoOpt').checked && !sus.length && promoSchoolOk(val('school'))) v = (v ? v + ' · ' : '') + '[홍보 신청]'; }
     if (v) body.append(FIELD_IDS[k], v);
   });
   try {
@@ -1137,7 +1145,7 @@ function showDone(g, ev, phone, suspicious) {
     } else loadPayAccount();
   }
   $('#donePhone').textContent = phone;
-  if ($('#promoOpt').checked) {
+  if ($('#promoOpt').checked && !suspicious && promoSchoolOk(val('school'))) {
     $('#promoTitle').textContent = PROMO_TITLE; $('#promoBody').textContent = PROMO_BODY;
     $('#promoTitleBtn').onclick = () => copyText(PROMO_TITLE, '제목을 복사했어요');
     $('#promoBodyBtn').onclick = () => copyText(PROMO_BODY, '본문을 복사했어요');
