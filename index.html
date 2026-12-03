@@ -236,6 +236,18 @@ textarea{resize:vertical;min-height:76px}
 #soloList{margin-top:12px}
 #soloList .solo-in+.solo-in{margin-top:8px}
 .ref-in{margin-top:14px;padding-top:14px;border-top:1px dashed var(--pink-2)}
+.promo-opt{display:flex;gap:10px;align-items:flex-start;background:#fffbea;border:2px solid #ffd966;border-radius:16px;padding:14px;cursor:pointer}
+.promo-opt input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:#e04a7c}
+.promo-opt b.t{display:block;font-size:15px}
+.promo-opt small{display:block;color:var(--muted,#7a879b);font-size:12.5px;margin-top:3px;line-height:1.5}
+.promo-box{margin:18px 0 6px;background:#fffbea;border:2px solid #ffd966;border-radius:18px;padding:16px;text-align:left}
+.promo-box b.t{display:block;font-size:16px;margin-bottom:6px}
+.promo-box ul{margin:8px 0 4px;padding-left:18px;font-size:13px;line-height:1.6;color:var(--sub,#4b5b73)}
+.promo-box .lb{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;color:var(--muted,#7a879b);margin-top:12px}
+.promo-box .lb button{width:auto;border:0;border-radius:9px;padding:6px 12px;font-weight:800;font-family:inherit;font-size:13px;background:var(--sky);color:var(--blue)}
+.promo-box pre{white-space:pre-wrap;font-family:inherit;font-size:13px;color:var(--sub,#4b5b73);background:#fff;border-radius:12px;padding:12px;margin:6px 0 0;line-height:1.55;max-height:220px;overflow:auto}
+.promo-box img{width:100%;border-radius:12px;margin-top:6px;display:block}
+.promo-box a.dl{display:block;text-align:center;border-radius:12px;padding:12px;font-weight:800;font-size:14.5px;color:#fff;background:var(--pink);margin-top:8px;text-decoration:none}
 .share-box{margin:18px 0 6px;background:linear-gradient(160deg,#fff4f8,#eef5fd);border:2px solid var(--pink-2);border-radius:18px;padding:16px;text-align:left}
 .share-box b.t{display:block;font-size:16px;margin-bottom:6px}
 .my-code{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:10px 12px;margin-top:10px}
@@ -616,6 +628,10 @@ footer b{color:rgba(255,255,255,.85)}
             </div>
           </div>
 
+          <div class="field" data-f="promo">
+            <label class="promo-opt"><input type="checkbox" id="promoOpt"><span><b class="t">📣 에타에 홍보글 올리고 카드 1장 무료로 받기</b><small>체크하면 제출 후 <b>제목·본문·사진</b>을 바로 드려요. 복사해서 <b>교내 홍보게시판</b>에 올리고 캡처만 보내주시면 돼요. (선택)</small></span></label>
+          </div>
+
           <div class="field" data-f="agree">
             <label class="agree"><input type="checkbox" id="agree"><span>매칭을 위해 위 정보(연락처·카톡·인스타 포함)를 운영진이 확인하고, <b>매칭된 상대에게 카톡·인스타 ID·학교·나이·MBTI·자기소개가 전달</b>되는 데 동의해요.</span></label>
             <label class="agree"><input type="checkbox" id="agree2"><span>매칭 후 연락 무시·노쇼, <b>대타(신청하지 않은 사람이 대신 나오는 것)</b>, <b>미팅 비용 N/1 당일 정산을 안 하는 경우</b>는 이후 참여가 제한될 수 있어요.</span></label>
@@ -642,6 +658,23 @@ footer b{color:rgba(255,255,255,.85)}
         </ul>
         <a class="btn btn-primary" href="https://open.kakao.com/o/sKaYjLYi" target="_blank" rel="noopener">📩 오픈채팅으로 사진 보내기</a>
         <p class="warnbox">신청서 제출 + 오픈채팅 사진 제출까지 해야 신청 완료예요!</p>
+        <div class="promo-box" id="promoBox" hidden>
+          <b class="t">📣 홍보글 올리고 카드 +1 받기</b>
+          <span style="font-size:13px;color:var(--sub,#4b5b73)">😀 아래 <b>제목·본문·첨부사진</b> 그대로 올려주시면 돼요!</span>
+          <ul>
+            <li><b>교내 홍보게시판</b>에 올려주세요 (<b>연합게시판 X</b>)</li>
+            <li>올린 글 캡처는 <b>전체가 보이게 2장</b> 오픈채팅으로 보내주세요</li>
+            <li>입금 캡처·본인 사진 보낼 때 같이 보내면 끝! 운영진 확인 후 <b>카드 +1</b></li>
+          </ul>
+          <div class="lb"><span>제목</span><button type="button" id="promoTitleBtn">복사</button></div>
+          <pre id="promoTitle"></pre>
+          <div class="lb"><span>본문</span><button type="button" id="promoBodyBtn">복사</button></div>
+          <pre id="promoBody"></pre>
+          <div class="lb"><span>첨부 사진</span></div>
+          <img src="promo-eta.webp" alt="냥대팅 홍보 사진" id="promoImg">
+          <a class="dl" href="promo-eta.webp" download="냥대팅_홍보.webp">📥 사진 저장하기</a>
+          <span style="display:block;font-size:12px;color:var(--muted,#7a879b);margin-top:6px;text-align:center">저장이 안 되면 사진을 꾹 눌러서 저장해주세요</span>
+        </div>
         <div class="share-box" id="shareBox" hidden>
           <b class="t">🤝 이제 친구를 데려와 주세요!</b>
           <span style="font-size:13px;color:var(--sub,#4b5b73)">친구가 이 링크로 신청하거나 <b>추천 코드</b>를 넣으면 <b>친구 1명당 두 분 모두 카드 +1</b> (최대 +2장). 에타·단톡방엔 코드만 올려도 돼요 — 인스타 아이디는 안 보여요</span>
@@ -1009,7 +1042,7 @@ form.addEventListener('submit', async e => {
     if (k === 'payment' && sus.length) v = '⚠️검토필요(' + sus.join(',') + ') · ' + v;
     if (k === 'phone') v = v.replace(/[^0-9]/g, '');
     if (k === 'instagram') v = v.replace(/^@/, '');
-    if (k === 'friends') { const so = [...document.querySelectorAll('.solo-ig')].map(i => i.value.trim().replace(/^@/, '')).filter(Boolean).join(', '); if (so) v = (v ? v + ' · ' : '') + '[솔로 추천] 인스타 ' + so; const rf = ($('#ref').value || '').trim().replace(/^[@#]/, ''); if (rf) v = (v ? v + ' · ' : '') + (/^[A-Za-z0-9]{6}$/.test(rf) ? '[추천인] 코드 ' + rf.toUpperCase() : '[추천인] 인스타 ' + rf); }
+    if (k === 'friends') { const so = [...document.querySelectorAll('.solo-ig')].map(i => i.value.trim().replace(/^@/, '')).filter(Boolean).join(', '); if (so) v = (v ? v + ' · ' : '') + '[솔로 추천] 인스타 ' + so; const rf = ($('#ref').value || '').trim().replace(/^[@#]/, ''); if (rf) v = (v ? v + ' · ' : '') + (/^[A-Za-z0-9]{6}$/.test(rf) ? '[추천인] 코드 ' + rf.toUpperCase() : '[추천인] 인스타 ' + rf); if ($('#promoOpt').checked) v = (v ? v + ' · ' : '') + '[홍보 신청]'; }
     if (v) body.append(FIELD_IDS[k], v);
   });
   try {
@@ -1048,6 +1081,36 @@ async function loadPayAccount() {
   btn.hidden = true;
 }
 
+// 에타 홍보글 원고 (신청서에서 '홍보' 체크한 사람에게만 완료 화면에 표시)
+const PROMO_TITLE = '💕 🦁 시험끝나고 미팅할사람❓️💕';
+const PROMO_BODY = `🦁 냥대팅 🦁—서울권 학교팅 🔥🔥
+
+♥️ 시험 끝나고 연락할래요? ♥️
+📌 재학생 운영진이 딱 맞는 사람을 이어드려요.
+
+💙 학교팅 (1:1) 💙
+딱 한 사람과 연결돼요
+
+💚 과팅 (2:2 · 3:3) 💚
+친구랑 같이 신청해요 (타학교 친구도 OK)
+
+✔️ 피하고 싶은 학과·학년은 매칭에서 빼드려요
+✔️ MBTI·이상형 반영 💕
+✔️ 매칭 안 되면 환불👌
+
+👥 한양대 · 한양여대 · 고려대 · 경희대 · 중앙대
++ 서울권 (휴학·졸업생 OK)
+
+📝 신청 방법
+① hannyang.site 에서 신청서 작성 (1분)
+② 오픈채팅으로 사진 1~2장 보내면 신청 완료
+③ 매칭되면 문자로 결과 링크가 가요
+
+신청 👉 https://hannyang.site
+
+※ 재학생이 기획한 학생 이벤트예요 (학교 공식행사 X)
+※ 신청 정보는 매칭 목적으로만 사용해요
+※ 냥대팅 카드 1장을 받고 올리는 홍보글이에요`;
 function showDone(g, ev, phone, suspicious) {
   $('#formArea').style.display = 'none';
   const p = priceOf(ev, g);
@@ -1073,6 +1136,12 @@ function showDone(g, ev, phone, suspicious) {
     } else loadPayAccount();
   }
   $('#donePhone').textContent = phone;
+  if ($('#promoOpt').checked) {
+    $('#promoTitle').textContent = PROMO_TITLE; $('#promoBody').textContent = PROMO_BODY;
+    $('#promoTitleBtn').onclick = () => copyText(PROMO_TITLE, '제목을 복사했어요');
+    $('#promoBodyBtn').onclick = () => copyText(PROMO_BODY, '본문을 복사했어요');
+    $('#promoBox').hidden = false;
+  }
   try {
     const me = (val('instagram') || '').replace(/^@/, '');
     const code = refCode(me); $('#myCode').textContent = code;

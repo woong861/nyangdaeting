@@ -274,7 +274,7 @@ function renderList() {
       (a.friends ? '<div class="sub" style="color:#1b64b5">👯 ' + esc(a.friends.replace(/^\[미팅 친구\]\s*/, '')) + '</div>' : '') +
       (a.intro ? '<div class="intro">"' + esc(a.intro) + '"</div>' : '') +
       (a.ideal ? '<div class="sub">💘 ' + esc(a.ideal) + '</div>' : '') +
-      (cardOf(a) ? '<div class="sub" style="color:#b45309;font-weight:800">🃏 카드 +' + cardOf(a) + '장 (' + (cardOf(a) + 1) + '명 중 선택)' + (refBonusSet().has(a.row) ? ' · 🤝 친구추천 보너스 +' + refBonusMap().get(a.row) + ' 포함' : '') + '</div>' : '') +
+      (cardOf(a) ? '<div class="sub" style="color:#b45309;font-weight:800">🃏 카드 +' + cardOf(a) + '장 (' + (cardOf(a) + 1) + '명 중 선택)' + (refBonusSet().has(a.row) ? ' · 🤝 친구추천 보너스 +' + refBonusMap().get(a.row) + ' 포함' : '') + (promoBonus(a) ? ' · 📣 홍보 +1 포함' : '') + '</div>' : '') + (!promoBonus(a) && /\[홍보 신청\]/.test(a.friends || '') ? '<div class="sub" style="color:#b45309">📣 홍보 신청함 — 캡처 확인되면 C열에 "홍보" 추가</div>' : '') +
       '</div><div class="btns"><button class="btn b-sec" onclick="setSlot(\'a\',' + a.row + ')">A로</button><button class="btn b-sec" onclick="setSlot(\'b\',' + a.row + ')">B로</button>' +
       '<button class="btn b-sec" style="font-size:11.5px" onclick="setPicker(' + a.row + ')">🃏 고르는 사람</button><button class="btn b-sec" style="font-size:11.5px" onclick="addCand(' + a.row + ')">＋후보</button></div></div>';
   }).join('');
@@ -378,7 +378,9 @@ function refBonusMap() {
   _refCache = map; _refLen = APPLICANTS.length; return map;
 }
 function refBonusSet() { const m = refBonusMap(); return { has: row => (m.get(row) || 0) > 0 }; }
-function cardOf(a) { const m = String(a.payment || '').match(/\[카드\+(\d)\]/); return (m ? Number(m[1]) : 0) + (refBonusMap().get(a.row) || 0); }
+// 에타 홍보 보너스: 운영진이 캡처 확인 후 시트 C열에 '홍보'를 적으면 +1 (친구추천 보너스와 별도)
+function promoBonus(a) { return /홍보/.test(a.mark || '') ? 1 : 0; }
+function cardOf(a) { const m = String(a.payment || '').match(/\[카드\+(\d)\]/); return (m ? Number(m[1]) : 0) + (refBonusMap().get(a.row) || 0) + promoBonus(a); }
 let picker = null, cands = [];
 function needCount() { return picker ? (cardOf(picker) || 2) + 1 : 0; }
 function setPicker(row) {
