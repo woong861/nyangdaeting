@@ -161,8 +161,24 @@ h2{font-size:clamp(28px,6.6vw,38px);line-height:1.25;font-weight:850;letter-spac
 .bul li .ck{flex:none;width:22px;height:22px;border-radius:7px;background:var(--sky);color:var(--blue);display:grid;place-items:center;font-size:12px;font-weight:900;margin-top:1px}
 
 /* ---------- form ---------- */
-#apply{background:linear-gradient(180deg,var(--bg) 0,#eef3fa 100%)}
-.form-card{background:#fff;border:1px solid var(--line);border-radius:28px;padding:30px 22px;box-shadow:0 30px 60px -30px rgba(15,27,45,.18)}
+#apply{position:relative;overflow:hidden;background:radial-gradient(120% 60% at 50% 0,#163a6b 0,#0a1d3a 55%,#08162c 100%)}
+/* 눈 내리는 배경 */
+#apply::before,#apply::after{content:"";position:absolute;inset:-100% 0 0;pointer-events:none;
+  background-image:radial-gradient(2.5px 2.5px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(2px 2px at 90px 120px,rgba(255,255,255,.85) 50%,transparent 51%),radial-gradient(3px 3px at 160px 60px,rgba(255,255,255,.9) 50%,transparent 51%),radial-gradient(1.6px 1.6px at 230px 170px,#fff 50%,transparent 51%),radial-gradient(2.4px 2.4px at 300px 20px,rgba(255,255,255,.8) 50%,transparent 51%);
+  background-size:340px 220px;animation:xsnow 18s linear infinite;opacity:.75}
+#apply::after{background-size:260px 300px;animation-duration:28s;opacity:.45;filter:blur(.6px)}
+@keyframes xsnow{to{transform:translateY(50%)}}
+#apply .wrap{position:relative;z-index:1}
+.xmas-top{text-align:center;color:#fff;margin-bottom:22px}
+.xmas-top .lights{font-size:22px;letter-spacing:6px;display:block;margin-bottom:6px}
+.xmas-top b{display:block;font-size:clamp(22px,5.6vw,28px);font-weight:900;letter-spacing:-.03em;line-height:1.3}
+.xmas-top b em{font-style:normal;color:#ff8fb3}
+.xmas-top span.s{display:block;color:#b9c9e4;font-size:14px;margin-top:6px}
+.form-card{position:relative;background:#fff;border:0;border-radius:28px;padding:34px 22px 30px;box-shadow:0 30px 70px -20px rgba(0,0,0,.55)}
+.form-card::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;border-radius:28px 28px 0 0;background:repeating-linear-gradient(135deg,#e23b4e 0 14px,#fff 14px 24px,#1f8f5a 24px 38px,#fff 38px 48px)}
+.form-card .bow{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:38px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+#apply .fs legend .n{background:#d7354a}
+#apply .fs:nth-of-type(even) legend .n{background:#1f8f5a}
 .form-hd{text-align:center;margin-bottom:26px}
 .form-hd h2{font-size:clamp(26px,6vw,32px)}
 .form-hd p{color:var(--muted);font-size:14.5px;margin-top:6px}
@@ -316,7 +332,7 @@ footer b{color:rgba(255,255,255,.85)}
 /* reveal */
 .rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
 .rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.mq-track,.match-badge i,.pill .live::before{animation:none}}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.mq-track,.match-badge i,.pill .live::before,#apply::before,#apply::after{animation:none}}
 
 /* desktop */
 @media (min-width:900px){
@@ -468,11 +484,17 @@ footer b{color:rgba(255,255,255,.85)}
 
 <section class="sec" id="apply">
   <div class="wrap narrow">
+    <div class="xmas-top rv">
+      <span class="lights" aria-hidden="true">🎄✨🎁✨🎄</span>
+      <b>크리스마스 전에<br><em>딱 맞는 한 사람</em> 만나기</b>
+      <span class="s">신청서 1분이면 끝 · 운영진이 직접 이어드려요</span>
+    </div>
     <div class="form-card rv">
+      <span class="bow" aria-hidden="true">🎀</span>
       <div id="formArea">
         <div class="form-hd">
-          <span class="eyebrow">Apply</span>
-          <h2>냥대팅 신청서</h2>
+          <span class="eyebrow">🎄 Christmas Edition</span>
+          <h2>냥대팅 크리스마스 신청서</h2>
           <p>1분이면 끝나요. 적어주신 내용은 매칭에만 써요.</p>
         </div>
 
@@ -538,12 +560,8 @@ footer b{color:rgba(255,255,255,.85)}
             </div>
             <div class="field" data-f="school">
               <label class="l" for="school">재학 중인 학교 <i>*</i></label>
-              <input type="text" id="school" name="school" placeholder="학교 이름을 입력하면 목록이 나와요" maxlength="30" list="schoolList" autocomplete="off">
-              <div class="quick" data-target="school">
-                <button type="button">한양대</button><button type="button">한양여대</button><button type="button">숙명여대</button><button type="button">성신여대</button><button type="button">이화여대</button><button type="button">성균관대</button><button type="button">세종대</button><button type="button">건국대</button><button type="button">외대</button><button type="button">경희대</button><button type="button">서울시립대</button><button type="button">고려대</button><button type="button" class="more-btn" id="schoolMore">+ 더보기</button>
-                <span class="more" id="schoolMoreList" hidden><button type="button">중앙대</button><button type="button">연세대</button><button type="button">서강대</button><button type="button">동국대</button><button type="button">홍익대</button><button type="button">국민대</button><button type="button">숭실대</button><button type="button">광운대</button><button type="button">상명대</button><button type="button">한예종</button><button type="button">동덕여대</button><button type="button">덕성여대</button><button type="button">서울여대</button><button type="button">명지대</button><button type="button">단국대</button><button type="button">가톨릭대</button><button type="button">서울과기대</button><button type="button">한성대</button><button type="button">삼육대</button><button type="button">서울대</button><button type="button">백석예대</button><button type="button">서울예대</button><button type="button">인덕대</button><button type="button">가천대</button></span>
-              </div>
-              <datalist id="schoolList"><option value="한양대"><option value="한양여대"><option value="숙명여대"><option value="성신여대"><option value="이화여대"><option value="성균관대"><option value="세종대"><option value="건국대"><option value="외대"><option value="경희대"><option value="서울시립대"><option value="고려대"><option value="중앙대"><option value="연세대"><option value="서강대"><option value="동국대"><option value="홍익대"><option value="국민대"><option value="숭실대"><option value="광운대"><option value="상명대"><option value="한예종"><option value="동덕여대"><option value="덕성여대"><option value="서울여대"><option value="명지대"><option value="단국대"><option value="가톨릭대"><option value="서울과기대"><option value="한성대"><option value="삼육대"><option value="서울대"><option value="백석예대"><option value="서울예대"><option value="인덕대"><option value="가천대"><option value="성공회대"><option value="서경대"><option value="한국체대"><option value="서울교대"><option value="배화여대"><option value="숭의여대"><option value="삼육보건대"><option value="명지전문대"><option value="동양미래대"><option value="서일대"><option value="경기대"><option value="아주대"><option value="인하대"><option value="한국항공대"><option value="강남대"><option value="한신대"><option value="수원대"><option value="용인대"><option value="협성대"><option value="인천대"><option value="성결대"><option value="안양대"><option value="대진대"><option value="을지대"><option value="신한대"><option value="한국공학대"><option value="경인교대"><option value="외대 글로벌"><option value="고려대 세종"><option value="경희대 국제"><option value="한양대 ERICA"><option value="단국대 죽전"><option value="상명대 천안"></datalist>
+              <input type="text" id="school" name="school" placeholder="학교명 직접 입력 (예: 한양여대)" maxlength="30" autocomplete="off">
+              <p class="hint" style="font-size:12.5px;color:var(--muted);margin-top:6px">서울·수도권 학교 모두 OK · 휴학·졸업생도 가능</p>
               <p class="err">학교 이름을 정확히 적어주세요</p>
             </div>
             <div class="field" data-f="major">
@@ -638,7 +656,7 @@ footer b{color:rgba(255,255,255,.85)}
             <p class="err">두 항목 모두 동의해주세요</p>
           </div>
 
-          <button type="submit" class="btn btn-primary submit" id="submitBtn">💙 신청서 제출하기</button>
+          <button type="submit" class="btn btn-primary submit" id="submitBtn">🎁 신청서 제출하기</button>
           <p class="form-note">제출 후 오픈채팅으로 사진을 보내야 신청이 완료돼요.</p>
         </form>
       </div>
@@ -1060,7 +1078,7 @@ form.addEventListener('submit', async e => {
     showDone(val('gender'), val('event_type'), val('phone'), sus.length > 0);
     try { localStorage.removeItem(DRAFT_KEY); } catch (e2) { }
   } catch (err) {
-    btn.disabled = false; btn.textContent = '💙 신청서 제출하기';
+    btn.disabled = false; btn.textContent = '🎁 신청서 제출하기';
     alert('제출이 안 됐어요. 인터넷 연결을 확인하고 다시 눌러주세요.\n계속 안 되면 오픈채팅으로 알려주세요.');
   }
 });
