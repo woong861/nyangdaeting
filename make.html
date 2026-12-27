@@ -243,9 +243,22 @@ async function loadApplicants() {
 // 냥대팅(응답) 시트 C열 표시: 남자는 '입금완료', 여자는 '매칭'이 있어야 추천 대상
 function isReady(a) {
   const m = a.mark || '';
-  return a.gender === '남자' ? /입금완료/.test(m) : a.gender === '여자' ? /매칭/.test(m) : false;
+  return a.gender === '남자' ? /입금완료/.test(m) : a.gender === '여자' ? /매칭(?!완료)/.test(m) : false;
 }
-function isMatched(a) { return /매칭|완료|done/i.test(a.status || ''); }
+function isMatched(a) {
+  if (/^매칭완료/.test(a.status || '') && /^(입금완료|매칭)(\s|$)/.test(a.mark || '')) return false;   // 운영진이 응답 시트 C열을 입금완료/매칭으로 되돌린 신청서는 매칭 전으로 봄
+  return /매칭|완료|done/i.test(a.status || '');
+}
+// 신청서(행)별 판단: 매칭된 신청서는 제외. 그 전에 낸 신청서는 운영진이 따로 확인(입금완료/매칭)한 것만 추천 대상
+function digits(v) { return String(v || '').replace(/[^0-9]/g, ''); }
+function matchedOrOlder(a) {
+  return isMatched(a) || (!isReady(a) && !!digits(a.phone) && APPLICANTS.some(b => b.row > a.row && digits(b.phone) === digits(a.phone) && evKind(b) === evKind(a) && isMatched(b)));
+}
+// 예전에 이미 매칭됐던 상대인지 (매칭상태 '매칭완료 12/16 00:17 ↔ 이름')
+function metBefore(a, b) {
+  const has = (p, q) => APPLICANTS.some(x => digits(x.phone) && digits(x.phone) === digits(p.phone) && String(x.status || '').split('↔')[1] !== undefined && String(x.status).split('↔')[1].trim() === String(q.name || '').trim());
+  return has(a, b) && has(b, a);
+}
 function evKind(a) { const e = a.eventType || ''; return e.includes('3대3') ? '3:3' : e.includes('2대2') ? '2:2' : e.includes('소개팅') ? '소개팅' : e; }
 
 function renderList() {
@@ -326,6 +339,7 @@ function pairEval(m, f) {
   if ((m.scope === '같은학교만!' || f.scope === '같은학교만!') && normSchool(m.school) !== normSchool(f.school)) return null;
   const hit = avoidHit(m, f) || avoidHit(f, m);
   if (hit) return null;
+  if (metBefore(m, f)) return null;   // 재신청자에게 같은 상대를 또 추천하지 않음
   const am = Number(m.age) || 0, af = Number(f.age) || 0;
   let score = 10;
   if (am && af) {
@@ -402,12 +416,12 @@ function clearCards() { picker = null; cands = []; renderCards(); document.getEl
 function autoFillCands() {
   if (!picker) { alert('먼저 고르는 사람을 넣어주세요'); return; }
   const phoneOf = a => String(a.phone || '').replace(/[^0-9]/g, '') || ('row' + a.row);
-  const taken = new Set(APPLICANTS.filter(isMatched).map(phoneOf));
+  const taken = new Set();
   taken.add(phoneOf(picker)); cands.forEach(c => taken.add(phoneOf(c)));
   const onlyReady = document.getElementById('onlyReady').checked;
   const latest = {};
   APPLICANTS.forEach(a => {
-    if (a.gender === picker.gender || evKind(a) !== '소개팅' || taken.has(phoneOf(a))) return;
+    if (a.gender === picker.gender || evKind(a) !== '소개팅' || taken.has(phoneOf(a)) || matchedOrOlder(a)) return;
     if (onlyReady && !isReady(a)) return;
     if (!recentOk(a)) return;
     const k = phoneOf(a); if (!latest[k] || a.row > latest[k].row) latest[k] = a;
@@ -458,12 +472,11 @@ async function sendCards() {
 
 function suggest() {
   const onlyReady = document.getElementById('onlyReady').checked;
-  // 같은 사람이 여러 번 신청한 경우(전화번호 같음) 한 명으로 묶음: 한 줄이라도 매칭됐으면 제외, 아니면 가장 최근 신청서만 사용
+  // 같은 사람이 여러 번 신청한 경우(전화번호 같음) 한 명으로 묶음: 매칭된 신청서와 그 이전 중복은 제외하고 가장 최근 신청서만 사용
   const phoneOf = a => String(a.phone || '').replace(/[^0-9]/g, '') || ('row' + a.row);
-  const matchedPhones = new Set(APPLICANTS.filter(isMatched).map(phoneOf));
   const latest = {};
   APPLICANTS.forEach(a => {
-    if (evKind(a) !== '소개팅' || matchedPhones.has(phoneOf(a))) return;
+    if (evKind(a) !== '소개팅' || matchedOrOlder(a)) return;
     if (cardOf(a) || /^카드발송/.test(a.status || '')) return;   // 카드 옵션 신청자는 카드 매칭으로
     if (onlyReady && !isReady(a)) return;
     if (!recentOk(a)) return;
@@ -573,7 +586,8 @@ function renderSlots() {
   const h1 = avoidHit(slotA, slotB), h2 = avoidHit(slotB, slotA);
   if (h1) warns.push(slotA.name + '님 피하고 싶은 조건: ' + h1);
   if (h2) warns.push(slotB.name + '님 피하고 싶은 조건: ' + h2);
-  if (isMatched(slotA) || isMatched(slotB)) warns.push('이미 매칭완료된 사람이 있어요');
+  if (isMatched(slotA) || isMatched(slotB)) warns.push('이미 매칭완료된 신청서가 있어요');
+  if (metBefore(slotA, slotB)) warns.push('예전에 이미 서로 매칭됐던 두 사람이에요');
   pc.innerHTML = warns.length ? '<div class="check bad">⚠️ ' + warns.map(esc).join('<br>⚠️ ') + '</div>' : '<div class="check okc">✓ 조건 충돌 없음 (입금·사진은 오픈채팅에서 확인)</div>';
 }
 
